@@ -56,6 +56,11 @@ export const deleteAccount = async (password) => {
   return res.data;
 };
 
+export const updatePresence = async () => {
+  const res = await API.put("/api/users/presence");
+  return res.data;
+};
+
 //
 // 📝 POSTS APIs
 //

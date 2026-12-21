@@ -31,7 +31,9 @@ const createConversation = async (req, res) => {
       return res.status(400).json({ message: "You cannot chat with yourself" });
     }
 
-    const participant = await User.findById(participantId).select("_id");
+    const participant = await User.findById(participantId).select(
+      "_id lastSeen"
+    );
 
     if (!participant) {
       return res.status(404).json({ message: "User not found" });
@@ -47,9 +49,19 @@ const createConversation = async (req, res) => {
         },
       },
       { upsert: true, new: true }
-    ).populate("participants", "username avatar");
+    ).populate("participants", "username avatar lastSeen");
 
-    return res.status(200).json({ conversation });
+    const conversationData = conversation.toObject();
+    const isOnline =
+      participant.lastSeen &&
+      Date.now() - new Date(participant.lastSeen).getTime() < 120000;
+
+    return res.status(200).json({
+      conversation: {
+        ...conversationData,
+        isOnline: Boolean(isOnline),
+      },
+    });
   } catch (error) {
     console.log("Create Conversation Error:", error);
     return res.status(500).json({ message: "Server error" });
@@ -61,7 +73,7 @@ const getConversations = async (req, res) => {
     const conversations = await Conversation.find({
       participants: req.user.id,
     })
-      .populate("participants", "username avatar")
+      .populate("participants", "username avatar lastSeen")
       .populate({
         path: "lastMessage",
         populate: {
@@ -71,7 +83,37 @@ const getConversations = async (req, res) => {
       })
       .sort({ updatedAt: -1 });
 
-    return res.status(200).json({ conversations });
+    const conversationsWithUnread = await Promise.all(
+      conversations.map(async (conversation) => {
+        const unreadCount = await Message.countDocuments({
+          conversation: conversation._id,
+          sender: { $ne: req.user.id },
+          seenAt: null,
+        });
+
+        const conversationData = conversation.toObject();
+        const partner = conversationData.participants.find(
+          (participant) => participant._id.toString() !== req.user.id
+        );
+        const isOnline =
+          partner?.lastSeen &&
+          Date.now() - new Date(partner.lastSeen).getTime() < 120000;
+
+        return {
+          ...conversationData,
+          unreadCount,
+          isOnline: Boolean(isOnline),
+        };
+      })
+    );
+
+    return res.status(200).json({
+      conversations: conversationsWithUnread,
+      unreadCount: conversationsWithUnread.reduce(
+        (total, conversation) => total + conversation.unreadCount,
+        0
+      ),
+    });
   } catch (error) {
     console.log("Get Conversations Error:", error);
     return res.status(500).json({ message: "Server error" });

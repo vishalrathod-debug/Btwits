@@ -1,6 +1,12 @@
 import { NavLink } from "react-router-dom";
 
-export default function SideBar({ isOpen, setIsOpen, user, handleLogout }) {
+export default function SideBar({
+  isOpen,
+  setIsOpen,
+  user,
+  handleLogout,
+  unreadCount = 0,
+}) {
   // Shared link styling logic for React Router NavLink active states
   const linkClass = ({ isActive }) =>
     `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors ${
@@ -44,7 +50,15 @@ export default function SideBar({ isOpen, setIsOpen, user, handleLogout }) {
           Search
         </NavLink>
         <NavLink to="/chat" className={linkClass}>
-          Messages
+          <span className="flex-1">Messages</span>
+          {unreadCount > 0 && (
+            <span
+              aria-label={`${unreadCount} unread messages`}
+              className="flex min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold text-white"
+            >
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
+          )}
         </NavLink>
         <NavLink to="/settings" className={linkClass}>
           Settings

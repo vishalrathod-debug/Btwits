@@ -16,6 +16,7 @@ const getFollowingController = require("../controllers/UserControllers/getFollow
 const searchUsersController = require("../controllers/UserControllers/searchUsersController");
 const changePasswordController = require("../controllers/UserControllers/changePasswordController");
 const deleteAccountController = require("../controllers/UserControllers/deleteAccountController");
+const updatePresenceController = require("../controllers/UserControllers/updatePresenceController");
 
 
 console.log("User routes loaded");
@@ -36,6 +37,7 @@ router.put(
 );
 
 router.put("/password", authMiddleware, changePasswordController);
+router.put("/presence", authMiddleware, updatePresenceController);
 router.delete("/account", authMiddleware, deleteAccountController);
 
 // 👤 CURRENT USER

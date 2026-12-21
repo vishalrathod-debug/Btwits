@@ -98,6 +98,13 @@ function Chat() {
       .then(() => getChatMessages(selectedConversationId))
       .then((data) => {
         if (isCurrent) setMessages(data.messages || []);
+        setConversations((current) =>
+          current.map((conversation) =>
+            conversation._id === selectedConversationId
+              ? { ...conversation, unreadCount: 0 }
+              : conversation
+          )
+        );
       })
       .catch((requestError) => {
         if (isCurrent) {
@@ -230,6 +237,7 @@ function Chat() {
   const selectedPartner = selectedConversation?.participants.find(
     (participant) => participant._id !== user?._id
   );
+  const partnerIsOnline = selectedConversation?.isOnline;
 
   return (
     <div className="mx-auto flex h-[calc(100vh-7rem)] max-w-6xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
@@ -349,11 +357,23 @@ function Chat() {
                       : "hover:bg-slate-50 dark:hover:bg-slate-900"
                   }`}
                 >
-                  <img
-                    src={partner?.avatar}
-                    alt=""
-                    className="h-10 w-10 rounded-full object-cover"
-                  />
+                  <div className="relative shrink-0">
+                    <img
+                      src={partner?.avatar}
+                      alt=""
+                      className="h-10 w-10 rounded-full object-cover"
+                    />
+                    <span
+                      aria-label={
+                        conversation.isOnline ? "Online" : "Offline"
+                      }
+                      className={`absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white dark:border-slate-950 ${
+                        conversation.isOnline
+                          ? "bg-green-500"
+                          : "bg-slate-400"
+                      }`}
+                    />
+                  </div>
                   <div className="min-w-0">
                     <p className="font-bold text-slate-900 dark:text-white">
                       @{partner?.username || "Unknown user"}
@@ -365,6 +385,16 @@ function Chat() {
                           : "Start a conversation")}
                     </p>
                   </div>
+                  {conversation.unreadCount > 0 && (
+                    <span
+                      aria-label={`${conversation.unreadCount} unread messages`}
+                      className="ml-auto flex min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold text-white"
+                    >
+                      {conversation.unreadCount > 99
+                        ? "99+"
+                        : conversation.unreadCount}
+                    </span>
+                  )}
                 </button>
               );
             })
@@ -390,9 +420,20 @@ function Chat() {
               >
                 ←
               </button>
-              <p className="font-bold text-slate-900 dark:text-white">
-                @{selectedPartner?.username || "Conversation"}
-              </p>
+              <div>
+                <p className="font-bold text-slate-900 dark:text-white">
+                  @{selectedPartner?.username || "Conversation"}
+                </p>
+                {selectedPartner && (
+                  <p
+                    className={`text-xs ${
+                      partnerIsOnline ? "text-green-600" : "text-slate-500"
+                    }`}
+                  >
+                    {partnerIsOnline ? "Online now" : "Offline"}
+                  </p>
+                )}
+              </div>
             </header>
 
             <div className="flex-1 overflow-y-auto p-5">

@@ -44,6 +44,10 @@ const userSchema = new mongoose.Schema({
     followingCount: {
         type: Number,
         default: 0
+    },
+    lastSeen: {
+        type: Date,
+        default: null
     }
 }, { timestamps: true });
 
