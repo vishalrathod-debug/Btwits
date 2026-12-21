@@ -4,9 +4,13 @@ const bcrypt = require("bcrypt")
 
 const loginUser = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const { email: rawEmail, password } = req.body;
+        const email =
+            typeof rawEmail === "string"
+                ? rawEmail.trim().toLowerCase()
+                : "";
 
-        if (!email || !password) {
+        if (!email || typeof password !== "string" || !password) {
             return res.status(400).json({
                 message: "All fields are required",
             });

@@ -8,11 +8,19 @@ function Search() {
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
 
+  const handleQueryChange = (event) => {
+    const value = event.target.value;
+    setQuery(value);
+    setResults([]);
+    setLoading(value.trim().length >= 2);
+  };
+
   // 🔥 LIVE DEBOUNCED SEARCH EFFECT WITH MINIMUM LENGTH GUARD
   useEffect(() => {
+    let isCurrent = true;
+
     // 🚨 REQUIRE AT LEAST 2 CHARACTERS TO PREVENT FRIVOLOUS API CALLS
     if (query.trim().length < 2) {
-      setResults([]);
       return;
     }
 
@@ -20,17 +28,22 @@ function Search() {
       try {
         setLoading(true);
         const data = await searchUsers(query);
+        if (!isCurrent) return;
         const users = data?.users || data?.data?.users || data || [];
         setResults(Array.isArray(users) ? users : []);
       } catch (err) {
+        if (!isCurrent) return;
         console.error("Search fetch failure:", err);
         setResults([]);
       } finally {
-        setLoading(false);
+        if (isCurrent) setLoading(false);
       }
     }, 350);
 
-    return () => clearTimeout(delayDebounce);
+    return () => {
+      isCurrent = false;
+      clearTimeout(delayDebounce);
+    };
   }, [query]);
 
   return (
@@ -46,7 +59,7 @@ function Search() {
             <input
               type="text"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={handleQueryChange}
               placeholder="Search by name, handle, or bio keyword..."
               className="w-full bg-gray-50 text-sm border border-gray-200 rounded-xl pl-11 pr-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 placeholder-gray-400 text-gray-800 transition-all font-medium"
             />

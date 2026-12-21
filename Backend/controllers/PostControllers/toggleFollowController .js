@@ -10,6 +10,12 @@ const toggleFollowController = async (req, res) => {
       return res.status(400).json({ message: "You cannot follow yourself" });
     }
 
+    const targetUser = await User.findById(targetUserId).select("_id");
+
+    if (!targetUser) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
     const existingFollow = await Follow.findOne({
       follower: userId,
       following: targetUserId,

@@ -1,17 +1,23 @@
 const User = require("../../models/user.model");
 
+const escapeRegExp = (value) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const searchUsersController = async (req, res) => {
   try {
-    const query = req.query.q;
+    const query =
+      typeof req.query.q === "string" ? req.query.q.trim() : "";
 
     if (!query) {
       return res.status(200).json({ users: [] });
     }
 
+    const escapedQuery = escapeRegExp(query);
+
     const users = await User.find({
       $or: [
-        { username: { $regex: query, $options: "i" } },
-        { bio: { $regex: query, $options: "i" } }
+        { username: { $regex: escapedQuery, $options: "i" } },
+        { bio: { $regex: escapedQuery, $options: "i" } }
       ]
     })
       .select("username avatar bio")

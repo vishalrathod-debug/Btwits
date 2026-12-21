@@ -4,12 +4,29 @@ const jwt = require("jsonwebtoken");
 
 const registerUser = async (req, res) => {
   try {
-    const { username, email, password } = req.body;
+    const { username: rawUsername, email: rawEmail, password } = req.body;
+    const username =
+      typeof rawUsername === "string"
+        ? rawUsername.trim().toLowerCase()
+        : "";
+    const email =
+      typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : "";
 
     // 1. Basic validation
-    if (!username || !email || !password) {
+    if (
+      !username ||
+      !email ||
+      typeof password !== "string" ||
+      !password
+    ) {
       return res.status(400).json({
         message: "All fields are required"
+      });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({
+        message: "Password must be at least 6 characters"
       });
     }
 
@@ -64,8 +81,14 @@ const registerUser = async (req, res) => {
       return res.status(400).json({ message: firstError });
     }
 
-    res.status(500).json({
-      message: error.message || "Server error"
+    if (error.code === 11000) {
+      return res.status(400).json({
+        message: "User already exists"
+      });
+    }
+
+    return res.status(500).json({
+      message: "Server error"
     });
   }
 };

@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import UserContext from "../context/UserContext";
 import { updateUser } from "../services/api";
 
@@ -9,6 +9,21 @@ function Profile() {
   const [avatarFile, setAvatarFile] = useState(null);
   const [bannerFile, setBannerFile] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const avatarPreview = useMemo(
+    () => (avatarFile ? URL.createObjectURL(avatarFile) : null),
+    [avatarFile]
+  );
+  const bannerPreview = useMemo(
+    () => (bannerFile ? URL.createObjectURL(bannerFile) : null),
+    [bannerFile]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+      if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+    };
+  }, [avatarPreview, bannerPreview]);
 
   // 1. Initialize state directly from context (No useEffect needed!)
   const [form, setForm] = useState({
@@ -51,7 +66,7 @@ function Profile() {
   <div className="flex min-h-screen bg-slate-50 text-slate-900 font-sans">
     <div className="flex-1 flex flex-col min-w-0">
       {/* 2. Using a 'key' here forces React to auto-reset the form if the user updates or changes */}
-      <form onSubmit={handleSave} key={user?.id || "profile-form"} className="w-full">
+      <form onSubmit={handleSave} key={user?._id || "profile-form"} className="w-full">
         <main className="p-4 md:p-8 max-w-3xl w-full mx-auto space-y-6">
           
           {/* Header Section with Title and Save Button */}
@@ -77,7 +92,7 @@ function Profile() {
             <div className="h-48 w-full relative bg-linear-to-br from-blue-100 via-indigo-50 to-amber-50 group border-b border-slate-100">
               {(bannerFile || user?.banner) && (
                 <img
-                  src={bannerFile ? URL.createObjectURL(bannerFile) : user?.banner}
+                  src={bannerPreview || user?.banner}
                   className="h-full w-full object-cover"
                   alt="Profile Banner"
                 />
@@ -105,7 +120,7 @@ function Profile() {
                 {/* Avatar Wrapper with integrated file input trigger */}
                 <div className="relative h-28 w-28 rounded-full bg-white p-1 shadow-md border border-slate-100 group">
                   <img
-                    src={avatarFile ? URL.createObjectURL(avatarFile) : user?.avatar || "https://img.magnific.com/premium-vector/anonymous-user-circle-icon-vector-illustration-flat-style-with-long-shadow_520826-1931.jpg?w=360"}
+                    src={avatarPreview || user?.avatar || "https://img.magnific.com/premium-vector/anonymous-user-circle-icon-vector-illustration-flat-style-with-long-shadow_520826-1931.jpg?w=360"}
                     className="h-full w-full object-cover rounded-full"
                     alt="Profile Avatar"
                   />

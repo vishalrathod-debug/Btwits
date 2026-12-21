@@ -8,6 +8,7 @@ function CreatePost() {
   const [tweetText, setTweetText] = useState("");
   const [media, setMedia] = useState([]); // Initialized as an empty array
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
   const fileInputRef = useRef(null);
   const navigate = useNavigate();
 
@@ -37,6 +38,7 @@ function CreatePost() {
   const remainingChars = maxCharacters - tweetText.length;
 
   const handleFileChange = (e) => {
+    setError("");
     const files = Array.from(e.target.files);
     if (!files.length) return;
 
@@ -47,7 +49,7 @@ function CreatePost() {
       const isImage = file.type.startsWith("image/");
 
       if (!isImage && !isVideo) {
-        alert("Only images/videos allowed");
+        setError("Only images and videos are allowed.");
         return;
       }
 
@@ -56,6 +58,12 @@ function CreatePost() {
         previewUrl: URL.createObjectURL(file),
         type: isVideo ? "video" : "image",
       });
+
+      if (media.length + validFiles.length > 5) {
+        setError("A post can include up to 5 media files.");
+        validFiles.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+        return;
+      }
     });
 
     setMedia((prev) => [...prev, ...validFiles]);
@@ -81,6 +89,7 @@ function CreatePost() {
 
     try {
       setSubmitting(true);
+      setError("");
 
       const formData = new FormData();
       formData.append("content", tweetText.trim());
@@ -101,6 +110,10 @@ function CreatePost() {
       navigate("/", { state: { newPost }, replace: true });
     } catch (error) {
       console.error("Post failed:", error);
+      setError(
+        error.response?.data?.message ||
+          "Unable to create your post. Please try again."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -192,6 +205,12 @@ function CreatePost() {
               )}
 
               {/* Controller Toolbar */}
+              {error && (
+                <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+                  {error}
+                </p>
+              )}
+
               <div className="flex justify-between items-center mt-4 pt-1">
                 <div className="flex items-center">
                   <input

@@ -32,12 +32,6 @@ function UserProfile() {
   const [commentText, setCommentText] = useState("");
   const [submittingComment, setSubmittingComment] = useState(false);
 
-  // Reset modal states when user changes profile context
-  useEffect(() => {
-    setActiveModal(null);
-    setSelectedPost(null);
-  }, [id]);
-
   useEffect(() => {
     const fetchProfile = async () => {
       try {
@@ -147,6 +141,14 @@ function UserProfile() {
         ...prev,
         isLiked: wasLiked,
         likesCount: wasLiked ? (prev.likesCount || 0) + 1 : Math.max(0, (prev.likesCount || 1) - 1)
+      }));
+      setProfile(prev => ({
+        ...prev,
+        posts: prev.posts.map(p => p._id === postId ? {
+          ...p,
+          isLiked: wasLiked,
+          likesCount: wasLiked ? (p.likesCount || 0) + 1 : Math.max(0, (p.likesCount || 1) - 1)
+        } : p)
       }));
     }
   };

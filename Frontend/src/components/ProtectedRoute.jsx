@@ -11,7 +11,7 @@ export default function ProtectedRoute() {
 
   // ⏳ Wait until user is loaded
   if(loading){
-    return<h1>Loding ...</h1>
+    return <h1>Loading...</h1>
   }
   if(user==null){
     return <Navigate to={"/login"}></Navigate>

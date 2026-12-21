@@ -6,6 +6,12 @@ const toggleLikeController = async (req, res) => {
     const userId = req.user.id;
     const postId = req.params.postId;
 
+    const post = await Post.findById(postId).select("_id");
+
+    if (!post) {
+      return res.status(404).json({ message: "Post not found" });
+    }
+
     const existingLike = await Like.findOne({
       user: userId,
       post: postId,

@@ -11,6 +11,7 @@ const toggleFollowController = require("../controllers/PostControllers/toggleFol
 const addCommentController = require("../controllers/PostControllers/addCommentController ");
 const getCommentsController = require("../controllers/PostControllers/getCommentsController ");
 const deleteCommentController = require("../controllers/PostControllers/deleteCommentController ");
+const deletePostController = require("../controllers/PostControllers/deletePostController");
 
 // POST /api/posts
 router.post(
@@ -42,6 +43,7 @@ router.post("/:postId/comment", authMiddleware, addCommentController);
 router.get("/:postId/comments", authMiddleware, getCommentsController);
 
 // 🗑️ FIXED: Cleaned up path naming consistency if needed later
-router.delete("/:commentId", authMiddleware, deleteCommentController);
+router.delete("/:postId", authMiddleware, deletePostController);
+router.delete("/comments/:commentId", authMiddleware, deleteCommentController);
 
 module.exports = router;

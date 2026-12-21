@@ -1,10 +1,11 @@
 import { useNavigate } from "react-router-dom";
+import ThemeToggle from "./ThemeToggle";
 
 export default function Header({ toggleSidebar, user }) {
   const navigate = useNavigate();
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between border-b border-slate-200 bg-white/90 px-6 backdrop-blur-sm">
+    <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between border-b border-slate-200 bg-white/90 px-6 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-950/90">
       {/* Sidebar Toggle Button */}
       <button 
         onClick={toggleSidebar}
@@ -15,17 +16,25 @@ export default function Header({ toggleSidebar, user }) {
       </button>
 
       {/* Page Title */}
-      <h1 className="text-lg font-bold text-slate-800 md:text-xl">
+      <h1 className="text-lg font-bold text-slate-800 md:text-xl dark:text-slate-100">
         Dashboard
       </h1>
 
-      {/* User Profile Avatar */}
-      {user.avatar
+      <div className="flex items-center gap-3">
+        <ThemeToggle />
 
-      ? 
-       <div className="h-8 w-8 rounded-full ring-2 ring-pink-500/80 p-0.5 overflow-hidden">
+        {/* User Profile Avatar */}
+        {user.avatar
+
+        ?
+        <button
+          type="button"
+          onClick={() => navigate("/profile")}
+          aria-label="View profile"
+          className="h-8 w-8 rounded-full ring-2 ring-pink-500/80 p-0.5 overflow-hidden"
+        >
             <img src={user?.avatar} alt="Avatar" className="h-full w-full object-cover rounded-full" />
-        </div>
+        </button>
         :<button
         onClick={() => navigate("/profile")}
         aria-label="View profile"
@@ -33,7 +42,8 @@ export default function Header({ toggleSidebar, user }) {
       >
         {user?.username ? user.username.charAt(0).toUpperCase() : "?"}
       </button>
-    }
+        }
+      </div>
           
           
       

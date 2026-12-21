@@ -6,12 +6,12 @@ export default function SideBar({ isOpen, setIsOpen, user, handleLogout }) {
     `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors ${
       isActive
         ? "bg-blue-50 text-blue-700 font-semibold"
-        : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+        : "text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white"
     }`;
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-gray-200 bg-white p-5 transition-transform duration-300 ease-in-out md:static md:translate-x-0 ${
+      className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-gray-200 bg-white p-5 transition-transform duration-300 ease-in-out dark:border-slate-800 dark:bg-slate-950 md:static md:translate-x-0 ${
         isOpen ? "translate-x-0" : "-translate-x-full"
       }`}
     >
@@ -42,6 +42,12 @@ export default function SideBar({ isOpen, setIsOpen, user, handleLogout }) {
         </NavLink>
         <NavLink to="/search" className={linkClass}>
           Search
+        </NavLink>
+        <NavLink to="/chat" className={linkClass}>
+          Messages
+        </NavLink>
+        <NavLink to="/settings" className={linkClass}>
+          Settings
         </NavLink>
       </nav>
 

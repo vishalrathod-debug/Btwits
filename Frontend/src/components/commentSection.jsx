@@ -1,17 +1,19 @@
-import { useEffect, useState } from "react";
-import { addComment, getComments } from "../services/api";
+import { useContext, useEffect, useState } from "react";
+import { addComment, deleteComment, getComments } from "../services/api";
+import UserContext from "../context/UserContext";
 
 
 // 🧱 ISOLATED COMMENT SECTION SUB-COMPONENT
-function CommentSection({ postId, onCommentAdded, navigate }) {
+function CommentSection({ postId, onCommentAdded, onCommentDeleted, navigate }) {
+  const { user } = useContext(UserContext);
   const [comments, setComments] = useState([]);
   const [text, setText] = useState("");
-  const [loadingComments, setLoadingComments] = useState(false);
+  const [loadingComments, setLoadingComments] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [deletingCommentId, setDeletingCommentId] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
-    setLoadingComments(true);
     
     getComments(postId)
       .then((data) => {
@@ -44,6 +46,23 @@ function CommentSection({ postId, onCommentAdded, navigate }) {
     }
   };
 
+  const handleDeleteComment = async (commentId) => {
+    if (!window.confirm("Delete this comment?")) return;
+
+    setDeletingCommentId(commentId);
+    try {
+      await deleteComment(commentId);
+      setComments((current) =>
+        current.filter((comment) => comment._id !== commentId)
+      );
+      onCommentDeleted?.();
+    } catch (err) {
+      console.error("Delete comment failure:", err);
+    } finally {
+      setDeletingCommentId(null);
+    }
+  };
+
   return (
     <div className="mt-4 pt-4 border-t border-gray-100 space-y-4 animate-fadeIn">
       {/* Input Form */}
@@ -52,6 +71,7 @@ function CommentSection({ postId, onCommentAdded, navigate }) {
           type="text"
           value={text}
           onChange={(e) => setText(e.target.value)}
+          maxLength={300}
           placeholder="Write a public comment..."
           className="w-full bg-gray-50 text-sm border border-gray-200 rounded-xl px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 placeholder-gray-400 text-gray-800 transition-all"
         />
@@ -96,9 +116,21 @@ function CommentSection({ postId, onCommentAdded, navigate }) {
                     {comment.createdAt && new Date(comment.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                   </span>
                 </div>
-                <p className="text-gray-700 text-xs mt-0.5 leading-relaxed wrap-break-word whitespace-pre-wrap">
-                  {comment.text || comment.content}
-                </p>
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-gray-700 text-xs mt-0.5 leading-relaxed wrap-break-word whitespace-pre-wrap">
+                    {comment.text || comment.content}
+                  </p>
+                  {comment.user?._id === user?._id && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteComment(comment._id)}
+                      disabled={deletingCommentId === comment._id}
+                      className="text-[10px] font-bold text-red-500 hover:text-red-700 disabled:text-gray-400"
+                    >
+                      {deletingCommentId === comment._id ? "Deleting..." : "Delete"}
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           ))}

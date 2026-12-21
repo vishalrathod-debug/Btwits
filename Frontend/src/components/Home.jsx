@@ -10,9 +10,8 @@ import UserContext from "../context/UserContext";
 import { 
   getAllPosts, 
   toggleLike, 
-  toggleFollow, 
-  getComments, 
-  addComment 
+  toggleFollow,
+  deletePost
 } from "../services/api";
 import CommentSection from "./commentSection";
 
@@ -23,8 +22,9 @@ function Home() {
   const [posts, setPosts] = useState([]);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
-  const [loadingPosts, setLoadingPosts] = useState(false);
+  const [loadingPosts, setLoadingPosts] = useState(true);
   const [expandedPostId, setExpandedPostId] = useState(null);
+  const [deletingPostId, setDeletingPostId] = useState(null);
 
   const observer = useRef();
 
@@ -46,9 +46,26 @@ function Home() {
 
   // 🔥 INITIAL LOAD
   useEffect(() => {
-    if (!user || posts.length > 0) return;
-    fetchPosts(1);
-  }, [user, fetchPosts, posts.length]);
+    if (!user) return;
+
+    let isMounted = true;
+
+    getAllPosts(1, 10)
+      .then((data) => {
+        if (!isMounted) return;
+        setPosts(data.posts || []);
+        setHasMore(data.hasMore);
+        setPage(2);
+      })
+      .catch((err) => console.error("Fetch error:", err))
+      .finally(() => {
+        if (isMounted) setLoadingPosts(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [user]);
 
   // 🔥 INFINITE SCROLL
   const lastPostRef = useCallback(
@@ -109,6 +126,23 @@ function Home() {
     }
   };
 
+  const handleDeletePost = async (postId) => {
+    if (!window.confirm("Delete this post permanently?")) return;
+
+    setDeletingPostId(postId);
+    try {
+      await deletePost(postId);
+      setPosts((current) =>
+        current.filter((post) => post._id !== postId)
+      );
+      if (expandedPostId === postId) setExpandedPostId(null);
+    } catch (err) {
+      console.error("Delete post error:", err);
+    } finally {
+      setDeletingPostId(null);
+    }
+  };
+
   // 🎨 UI HELPER: Dynamic Media Grid
   const getGridClass = (count) => {
     if (count === 1) return "grid-cols-1";
@@ -131,11 +165,11 @@ function Home() {
   }
 
   return (
-    <div className="flex flex-col items-center bg-gray-50 min-h-screen p-4 sm:p-6 antialiased">
+    <div className="flex flex-col items-center bg-gray-50 min-h-screen p-4 sm:p-6 antialiased dark:bg-slate-950">
       <div className="w-full max-w-2xl space-y-6">
         
         {/* HEADER */}
-        <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex justify-between items-center sticky top-4 z-10 backdrop-blur-md">
+        <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex justify-between items-center sticky top-4 z-10 backdrop-blur-md dark:bg-slate-900 dark:border-slate-800">
           <h2 className="font-extrabold text-xl text-gray-900 tracking-tight">Home Feed</h2>
           <div className="flex items-center gap-3">
             <span className="text-sm font-medium text-gray-500">
@@ -161,7 +195,7 @@ function Home() {
               <div
                 key={post._id}
                 ref={isLast ? lastPostRef : null}
-                className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow duration-200"
+                className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow duration-200 dark:bg-slate-900 dark:border-slate-800"
               >
                 {/* USER INFO & FOLLOW BUTTON */}
                 <div className="flex items-center justify-between mb-3">
@@ -197,6 +231,16 @@ function Home() {
                       }`}
                     >
                       {post.user?.isFollowed ? "Following" : "Follow"}
+                    </button>
+                  )}
+                  {isOwnPost && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeletePost(post._id)}
+                      disabled={deletingPostId === post._id}
+                      className="rounded-full px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 disabled:text-gray-400"
+                    >
+                      {deletingPostId === post._id ? "Deleting..." : "Delete"}
                     </button>
                   )}
                 </div>
@@ -296,15 +340,35 @@ function Home() {
                       {post.commentsCount || 0}
                     </span>
                   </button>
+
+                  {/* SHARE BUTTON */}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate("/chat", {
+                        state: { sharePostId: post._id },
+                      })
+                    }
+                    className="flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-blue-500"
+                  >
+                    <span className="rounded-full p-2 group-hover:bg-blue-50">
+                      ↗
+                    </span>
+                    Share
+                  </button>
                 </div>
 
                 {/* EXPANDABLE COMMENT SECTION BLOCK */}
                 {isCommentsOpen && (
                   <CommentSection
+                    key={post._id}
                     postId={post._id}
                     navigate={navigate}
                     onCommentAdded={() => {
                       setPosts(prev => prev.map(p => p._id === post._id ? { ...p, commentsCount: (p.commentsCount || 0) + 1 } : p));
+                    }}
+                    onCommentDeleted={() => {
+                      setPosts(prev => prev.map(p => p._id === post._id ? { ...p, commentsCount: Math.max(0, (p.commentsCount || 1) - 1) } : p));
                     }}
                   />
                 )}

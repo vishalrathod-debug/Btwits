@@ -41,7 +41,19 @@ export const updateUser = async (formData) => {
   const res = await API.put("/api/users/update", formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });
-  return res.data.data;
+  return res.data;
+};
+
+export const changePassword = async (passwords) => {
+  const res = await API.put("/api/users/password", passwords);
+  return res.data;
+};
+
+export const deleteAccount = async (password) => {
+  const res = await API.delete("/api/users/account", {
+    data: { password },
+  });
+  return res.data;
 };
 
 //
@@ -57,6 +69,11 @@ export const createPost = async (formData) => {
     headers: { "Content-Type": "multipart/form-data" },
   });
   return res.data.post;
+};
+
+export const deletePost = async (postId) => {
+  const res = await API.delete(`/api/posts/${postId}`);
+  return res.data;
 };
 
 export const toggleLike = async (postId) => {
@@ -78,7 +95,7 @@ export const toggleFollow = async (userId) => {
 //
 export const addComment = async (postId, text) => {
   const res = await API.post(`/api/posts/${postId}/comment`, { text });
-  return res.data;
+  return res.data.comment || res.data;
 };
 
 export const getComments = async (postId) => {
@@ -87,8 +104,7 @@ export const getComments = async (postId) => {
 };
 
 export const deleteComment = async (commentId) => {
-  // ✅ FIXED: Changed endpoint to match router.delete("/:commentId") inside your posts router
-  const res = await API.delete(`/api/posts/${commentId}`);
+  const res = await API.delete(`/api/posts/comments/${commentId}`);
   return res.data;
 };
 
@@ -119,6 +135,44 @@ export const getFollowing = async (id) => {
   return res.data;
 };
 export const searchUsers = async (query) => {
-  const res = await API.get(`/api/users/search?q=${query}`);
+  const res = await API.get("/api/users/search", {
+    params: { q: query },
+  });
+  return res.data;
+};
+
+export const getChatConversations = async () => {
+  const res = await API.get("/api/chat/conversations");
+  return res.data;
+};
+
+export const createChatConversation = async (participantId) => {
+  const res = await API.post("/api/chat/conversations", { participantId });
+  return res.data;
+};
+
+export const getChatMessages = async (conversationId) => {
+  const res = await API.get(
+    `/api/chat/conversations/${conversationId}/messages`
+  );
+  return res.data;
+};
+
+export const sendChatMessage = async (
+  conversationId,
+  text,
+  sharedPostId
+) => {
+  const res = await API.post(
+    `/api/chat/conversations/${conversationId}/messages`,
+    { text, sharedPostId }
+  );
+  return res.data;
+};
+
+export const markChatSeen = async (conversationId) => {
+  const res = await API.put(
+    `/api/chat/conversations/${conversationId}/seen`
+  );
   return res.data;
 };
